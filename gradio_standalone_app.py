@@ -1,19 +1,27 @@
 import gradio as gr
-import requests
+from rag_pipeline import load_pdf, chunk_text, get_embeddings, create_faiss_index, retrieve_chunks, generate_answer
 
-UPLOAD_URL="http://127.0.0.1:8000/upload"
-ASK_URL="http://127.0.0.1:8000/ask"
-
+faiss_store=None
 def upload_pdf(file):
-    message=requests.post(UPLOAD_URL,files={"file":open(file.name,"rb")})
+    global faiss_store
+    text=load_pdf(file.name)
+    chunks=chunk_text(text)
+    embedding_model,embeddings=get_embeddings(chunks)
+    faiss_store=create_faiss_index(chunks,embeddings,embedding_model)
 
-    return message.json()["message"]
+    return "PDF uploaded and indexed successfully"
 
 
 def ask_question(question):
-    answer=requests.post(ASK_URL, json={"question":question})
+    global faiss_store
+    if faiss_store==None:
+        return "No PDF Uploaded Yet"
 
-    return answer.json()["answer"]
+    retrieved_chunks=retrieve_chunks(question,faiss_store)
+    answer=generate_answer(question,retrieved_chunks)
+    
+    return answer
+
 
 with gr.Blocks() as demo:
     with gr.Row():
@@ -37,8 +45,6 @@ with gr.Blocks() as demo:
 
     upload_btn.click(upload_pdf, inputs=input_pdf, outputs=upload_output)
     ask_btn.click(ask_question, inputs=question_input, outputs=answer_output)
-    
 
-demo.launch(share=True)
-
+demo.launch(server_name="0.0.0.0", server_port=7860)
 
