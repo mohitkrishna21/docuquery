@@ -29,11 +29,11 @@ DocuQuery implements a Retrieval-Augmented Generation (RAG) pipeline that enable
 
 **1. Microservice — FastAPI backend + Gradio client (separate processes over HTTP)**
 
-Files: `fastapi_backend.py` + `gradio_frontend_client.py`
+Files: `fastapi_backend.py` + `gradio_client_frontend.py`
 
 ```bash
 uvicorn fastapi_backend:app --reload
-python gradio_frontend_client.py
+python gradio_client_frontend.py
 ```
 
 **2. Standalone — Gradio app calling the RAG pipeline directly (single process)**
